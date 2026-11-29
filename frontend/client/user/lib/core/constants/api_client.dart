@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 typedef HeaderMap = Map<String, String>;
 
@@ -14,28 +15,23 @@ class ApiClient {
   static String? _cachedDeviceId;
 
   static Future<String> getDeviceId() async {
-    if (_cachedDeviceId != null) return _cachedDeviceId!;
-
-    try {
-      final file = File('${Directory.systemTemp.path}/it_quiz_device_id.txt');
-      if (await file.exists()) {
-        final saved = (await file.readAsString()).trim();
-        if (saved.isNotEmpty) {
-          _cachedDeviceId = saved;
-          return saved;
-        }
-      }
-
-      final rand = Random.secure();
-      final suffix = List.generate(12, (_) => rand.nextInt(16).toRadixString(16)).join();
-      final newId = 'dev_${DateTime.now().millisecondsSinceEpoch}_$suffix';
-      await file.writeAsString(newId);
-      _cachedDeviceId = newId;
-      return newId;
-    } catch (_) {
-      _cachedDeviceId ??= 'dev_${DateTime.now().millisecondsSinceEpoch}';
+    if (_cachedDeviceId != null && _cachedDeviceId!.isNotEmpty) {
       return _cachedDeviceId!;
     }
+
+    final prefs = await SharedPreferences.getInstance();
+    String? saved = prefs.getString('app_unique_device_id');
+    if (saved == null || saved.trim().isEmpty) {
+      final rand = Random.secure();
+      final suffix = List.generate(
+        16,
+        (_) => rand.nextInt(16).toRadixString(16),
+      ).join();
+      saved = 'dev_${DateTime.now().millisecondsSinceEpoch}_$suffix';
+      await prefs.setString('app_unique_device_id', saved);
+    }
+    _cachedDeviceId = saved;
+    return saved;
   }
 
   static Future<HeaderMap> _getHeaders({

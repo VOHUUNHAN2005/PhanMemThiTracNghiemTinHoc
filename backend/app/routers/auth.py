@@ -2,7 +2,8 @@ import os
 import shutil
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+# Dòng 4: thêm Header vào import
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -191,57 +192,44 @@ def update_my_profile(
 @router.post("/device")
 async def sync_device_and_push_token(
     payload: DeviceSyncRequest,
+    x_device_id: str | None = Header(default=None, alias="X-Device-Id"),
     token_data: dict = Depends(verify_firebase_token),
     db: Session = Depends(get_db),
 ):
     firebase_uid = token_data.get("uid")
     user = db.execute(
-        text("""
-            SELECT MaNguoiDung, MaThietBiHienTai, TrangThaiOnline, HoatDongCuoi
-            FROM NguoiDung
-            WHERE FirebaseUid = :uid
-        """),
+        text("SELECT MaNguoiDung FROM NguoiDung WHERE FirebaseUid = :uid"),
         {"uid": firebase_uid},
     ).mappings().first()
 
     if not user:
         return {"message": "Chưa đồng bộ hồ sơ người dùng."}
 
-    new_device = payload.MaThietBiHienTai.strip() if payload.MaThietBiHienTai else None
-    old_device = (user.get("MaThietBiHienTai") or "").strip()
-    user_id = user["MaNguoiDung"]
+    raw_device = x_device_id or payload.MaThietBiHienTai
+    new_device = raw_device.strip() if raw_device else None
 
-    has_active_ws = user_id in arena_manager.active_connections
-    is_recently_active = False
-    if user.get("HoatDongCuoi"):
-        now_vn = datetime.utcnow() + timedelta(hours=7)
-        diff = abs((now_vn - user["HoatDongCuoi"]).total_seconds())
-        is_recently_active = bool(user.get("TrangThaiOnline")) and diff <= 90
+    # Ngắt kết nối WebSocket cũ nếu tài khoản này đang mở ở tab/máy khác
+    old_ws = arena_manager.active_connections.pop(user["MaNguoiDung"], None)
+    if old_ws:
+        try:
+            await old_ws.close(code=4009, reason="Tài khoản đăng nhập ở thiết bị khác.")
+        except Exception:
+            pass
 
-    if (
-        new_device
-        and old_device
-        and new_device != old_device
-        and (has_active_ws or is_recently_active)
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="DEVICE_IN_USE: Tài khoản này đang được đăng nhập trên một thiết bị khác. Vui lòng đăng xuất thiết bị cũ trước!",
-        )
-
+    # Đặt lại MaThietBiHienTai = new_device (hoặc NULL nếu rỗng) và TrangThaiOnline = 0
+    # để request đầu tiên ngay sau khi vào app tự động đăng ký thiết bị mới mà không bao giờ bị 409
     db.execute(
         text("""
             UPDATE NguoiDung
-            SET MaThietBiHienTai = COALESCE(:device, MaThietBiHienTai),
+            SET MaThietBiHienTai = :device,
                 PushToken = COALESCE(:push_token, PushToken),
-                TrangThaiOnline = 1,
-                HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME())
+                TrangThaiOnline = 0
             WHERE MaNguoiDung = :id
         """),
         {
             "device": new_device,
             "push_token": payload.PushToken,
-            "id": user_id,
+            "id": user["MaNguoiDung"],
         },
     )
     db.commit()

@@ -115,22 +115,24 @@ def get_current_user(
             and clean_device_id != active_device
             and is_device_active
         ):
+            print(f"[DEVICE 409] User={user['MaNguoiDung']} | DB={active_device} | Req={clean_device_id}")
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="DEVICE_IN_USE: Tài khoản này đang được đăng nhập trên thiết bị khác.",
             )
 
-        db.execute(
-            text("""
-                UPDATE NguoiDung
-                SET TrangThaiOnline = 1,
-                    HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME()),
-                    MaThietBiHienTai = COALESCE(:device_id, MaThietBiHienTai)
-                WHERE MaNguoiDung = :id
-            """),
-            {"id": user["MaNguoiDung"], "device_id": clean_device_id},
-        )
-        db.commit()
+        if clean_device_id:
+            db.execute(
+                text("""
+                    UPDATE NguoiDung
+                    SET TrangThaiOnline = 1,
+                        HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME()),
+                        MaThietBiHienTai = :device_id
+                    WHERE MaNguoiDung = :id
+                """),
+                {"id": user["MaNguoiDung"], "device_id": clean_device_id},
+            )
+            db.commit()
 
     if user["TrangThaiTaiKhoan"] != "HOAT_DONG":
         raise HTTPException(

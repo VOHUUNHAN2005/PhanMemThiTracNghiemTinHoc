@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:user/core/constants/api_client.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:user/core/constants/api_constants.dart';
 
@@ -26,22 +27,7 @@ class ArenaService {
   static Stream<JsonMap> get events => _eventController.stream;
 
   static Future<String> getOrCreateDeviceId() async {
-    if (_cachedDeviceId != null && _cachedDeviceId!.isNotEmpty) {
-      return _cachedDeviceId!;
-    }
-    final prefs = await SharedPreferences.getInstance();
-    String? saved = prefs.getString('app_unique_device_id');
-    if (saved == null || saved.trim().isEmpty) {
-      final rand = Random.secure();
-      final suffix = List.generate(
-        16,
-        (_) => rand.nextInt(16).toRadixString(16),
-      ).join();
-      saved = 'dev_${DateTime.now().millisecondsSinceEpoch}_$suffix';
-      await prefs.setString('app_unique_device_id', saved);
-    }
-    _cachedDeviceId = saved;
-    return saved;
+    return ApiClient.getDeviceId();
   }
 
   static Future<void> registerCurrentDevice({String? pushToken}) async {

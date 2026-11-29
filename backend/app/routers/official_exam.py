@@ -235,7 +235,7 @@ def start_official_exam(
                 text("""
                     UPDATE LuotLamBai
                     SET TrangThai = 'HUY_GIAN_LAN',
-                        ThoiGianNopBai = DATEADD(HOUR, 7, SYSUTCDATETIME()),
+                        ThoiGianNopBai = SYSDATETIME(),
                         SoCauDung = 0,
                         DiemSo = 0,
                         DaDat = 0
