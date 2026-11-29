@@ -47,7 +47,13 @@ def get_current_user(
     clean_device_id = x_device_id.strip() if x_device_id else None
 
     query_find = text("""
-        SELECT nd.*, cb.TenHang
+        SELECT nd.*, cb.TenHang,
+               CASE
+                   WHEN nd.TrangThaiOnline = 1
+                        AND nd.HoatDongCuoi IS NOT NULL
+                        AND DATEDIFF(SECOND, nd.HoatDongCuoi, DATEADD(HOUR, 7, SYSUTCDATETIME())) <= 180
+                   THEN 1 ELSE 0
+               END AS IsDeviceActive
         FROM NguoiDung nd
         JOIN CapBacHang cb ON nd.MaHangHienTai = cb.MaHang
         WHERE nd.FirebaseUid = :uid
@@ -84,7 +90,7 @@ def get_current_user(
                 VALUES (
                     :uid, :username, :email, 'FIREBASE_AUTH', :hoten,
                     :avatar, 'THI_SINH', 0, :mahang,
-                    :device_id, 1, SYSUTCDATETIME(), 'HOAT_DONG'
+                    :device_id, 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 'HOAT_DONG'
                 )
             """),
             {
@@ -100,11 +106,25 @@ def get_current_user(
         db.commit()
         user = db.execute(query_find, {"uid": firebase_uid}).mappings().first()
     else:
+        active_device = (user.get("MaThietBiHienTai") or "").strip()
+        is_device_active = bool(user.get("IsDeviceActive"))
+
+        if (
+            clean_device_id
+            and active_device
+            and clean_device_id != active_device
+            and is_device_active
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="DEVICE_IN_USE: Tài khoản này đang được đăng nhập trên thiết bị khác.",
+            )
+
         db.execute(
             text("""
                 UPDATE NguoiDung
                 SET TrangThaiOnline = 1,
-                    HoatDongCuoi = SYSUTCDATETIME(),
+                    HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME()),
                     MaThietBiHienTai = COALESCE(:device_id, MaThietBiHienTai)
                 WHERE MaNguoiDung = :id
             """),

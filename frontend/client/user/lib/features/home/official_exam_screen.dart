@@ -126,7 +126,11 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.red,
+              size: 28,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -301,15 +305,15 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
 
   Future<void> _loadReviewSummary(int maBoDe) async {
     try {
-      final summary =
-          await _favReviewService.getOfficialExamReviewSummary(maBoDe);
+      final summary = await _favReviewService.getOfficialExamReviewSummary(
+        maBoDe,
+      );
       if (mounted) {
         setState(() {
           _reviewSummary = summary;
           final myReview = summary['DanhGiaCuaToi'] as Map<String, dynamic>?;
           if (myReview != null) {
-            _selectedDifficultyStar =
-                (myReview['SoSao'] as num?)?.toInt() ?? 3;
+            _selectedDifficultyStar = (myReview['SoSao'] as num?)?.toInt() ?? 3;
             _feedbackController.text = (myReview['GopY'] ?? '').toString();
           } else {
             _selectedDifficultyStar = 3;
@@ -359,7 +363,11 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
   DateTime _computeDeadlineFromSession(Map<String, dynamic> session) {
     final rawDeadline = session['ThoiGianHetHanUTC']?.toString();
     if (rawDeadline != null && rawDeadline.isNotEmpty) {
-      final parsed = DateTime.tryParse(rawDeadline);
+      final normalized =
+          (rawDeadline.endsWith('Z') || rawDeadline.contains('+'))
+          ? rawDeadline
+          : '${rawDeadline}Z';
+      final parsed = DateTime.tryParse(normalized);
       if (parsed != null) {
         return parsed.toUtc().add(const Duration(seconds: _graceSeconds));
       }
@@ -385,15 +393,15 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
           (session['DanhSachCauHoi'] as List?) ?? const [];
       final deadline = _computeDeadlineFromSession(session);
       final remaining = deadline
-          .difference(DateTime.now().toUtc())
+          .difference(DateTime.now())
           .inSeconds
           .clamp(0, 86400);
 
       if (!mounted) return;
       setState(() {
         _maLuotLam = session['MaLuotLam'] as int?;
-        _currentExamTitle =
-            (session['TieuDe'] ?? selected['TieuDe'] ?? '').toString();
+        _currentExamTitle = (session['TieuDe'] ?? selected['TieuDe'] ?? '')
+            .toString();
         _questions = List<dynamic>.from(rawQuestions);
         _userAnswers.clear();
         cauHienTai = 1;
@@ -727,8 +735,8 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
       final int tongSoCau =
           ((_submitResult?['TongSoCau'] ?? _questions.length) as num).toInt();
       final int soCauSai = (tongSoCau - soCauDung).clamp(0, tongSoCau);
-      final int cupNhanDuoc =
-          ((_submitResult?['CupNhanDuoc'] ?? 0) as num).toInt();
+      final int cupNhanDuoc = ((_submitResult?['CupNhanDuoc'] ?? 0) as num)
+          .toInt();
       final String trangThai = (_submitResult?['TrangThai'] ?? '').toString();
       final int spentMinutes = ((_initialSeconds - _remainingSeconds) / 60)
           .ceil()
@@ -886,9 +894,7 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFFDBEAFE),
-                        ),
+                        border: Border.all(color: const Color(0xFFDBEAFE)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1636,10 +1642,10 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
           .toString()
           .replaceAll('.', ',');
 
-      final double? avgDiff =
-          (_reviewSummary?['DiemDoKhoTrungBinh'] as num?)?.toDouble();
-      final String? diffLabel =
-          _reviewSummary?['NhanDoKhoTrungBinh']?.toString();
+      final double? avgDiff = (_reviewSummary?['DiemDoKhoTrungBinh'] as num?)
+          ?.toDouble();
+      final String? diffLabel = _reviewSummary?['NhanDoKhoTrungBinh']
+          ?.toString();
       final int totalReviews =
           (_reviewSummary?['TongLuotDanhGia'] as num?)?.toInt() ?? 0;
 
@@ -1908,12 +1914,12 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
                         final bool isFav = _favoriteExamIds.contains(maBoDe);
                         final String title =
                             (exam['TieuDe'] ?? 'Đề thi chính thức').toString();
-                        final String topic =
-                            (exam['TenChuDe'] ?? '').toString();
-                        final int phut =
-                            ((exam['ThoiGianLamBai'] ?? 45) as num).toInt();
-                        final int soCau =
-                            ((exam['SoLuongCauHoi'] ?? 30) as num).toInt();
+                        final String topic = (exam['TenChuDe'] ?? '')
+                            .toString();
+                        final int phut = ((exam['ThoiGianLamBai'] ?? 45) as num)
+                            .toInt();
+                        final int soCau = ((exam['SoLuongCauHoi'] ?? 30) as num)
+                            .toInt();
 
                         return GestureDetector(
                           onTap: () => _openExamRules(exam),

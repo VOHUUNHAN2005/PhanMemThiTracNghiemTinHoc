@@ -61,16 +61,20 @@ class _UserActivityScreenState extends State<UserActivityScreen>
     }
   }
 
-  String _formatDateTime(String? iso) {
-    if (iso == null || iso.isEmpty) return '—';
+  String _formatDateTime(dynamic raw) {
+    if (raw == null) return '—';
+    final iso = raw.toString().trim();
+    if (iso.isEmpty) return '—';
     try {
-      final dt = DateTime.parse(iso).toLocal();
-      final d = dt.day.toString().padLeft(2, '0');
-      final m = dt.month.toString().padLeft(2, '0');
-      final y = dt.year;
-      final h = dt.hour.toString().padLeft(2, '0');
-      final min = dt.minute.toString().padLeft(2, '0');
-      return '$d/$m/$y $h:$min';
+      final normalized = iso.endsWith('Z')
+          ? DateTime.parse(iso).toUtc().add(const Duration(hours: 7))
+          : DateTime.parse(iso.length >= 19 ? iso.substring(0, 19) : iso);
+      final d = normalized.day.toString().padLeft(2, '0');
+      final m = normalized.month.toString().padLeft(2, '0');
+      final y = normalized.year;
+      final hh = normalized.hour.toString().padLeft(2, '0');
+      final mm = normalized.minute.toString().padLeft(2, '0');
+      return '$d/$m/$y $hh:$mm';
     } catch (_) {
       return iso;
     }

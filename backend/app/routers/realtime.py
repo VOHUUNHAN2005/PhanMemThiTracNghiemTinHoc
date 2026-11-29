@@ -27,7 +27,13 @@ async def websocket_realtime_endpoint(
     try:
         user = db.execute(
             text("""
-                SELECT MaNguoiDung, TrangThaiTaiKhoan
+                SELECT MaNguoiDung, TrangThaiTaiKhoan, MaThietBiHienTai,
+                       CASE
+                           WHEN TrangThaiOnline = 1
+                                AND HoatDongCuoi IS NOT NULL
+                                AND DATEDIFF(SECOND, HoatDongCuoi, DATEADD(HOUR, 7, SYSUTCDATETIME())) <= 180
+                           THEN 1 ELSE 0
+                       END AS IsDeviceActive
                 FROM NguoiDung
                 WHERE FirebaseUid = :uid
             """),
@@ -39,13 +45,28 @@ async def websocket_realtime_endpoint(
             return
 
         user_id = user["MaNguoiDung"]
+        active_device = (user.get("MaThietBiHienTai") or "").strip()
+        is_device_active = bool(user.get("IsDeviceActive"))
+        has_active_ws = user_id in arena_manager.active_connections
+
+        if (
+            clean_device
+            and active_device
+            and clean_device != active_device
+            and (has_active_ws or is_device_active)
+        ):
+            await websocket.close(
+                code=4009,
+                reason="Tài khoản đang được đăng nhập trên thiết bị khác.",
+            )
+            return
 
         db.execute(
             text("""
                 UPDATE NguoiDung
                 SET MaThietBiHienTai = COALESCE(:device, MaThietBiHienTai),
                     TrangThaiOnline = 1,
-                    HoatDongCuoi = SYSUTCDATETIME()
+                    HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME())
                 WHERE MaNguoiDung = :id
             """),
             {"device": clean_device, "id": user_id},
@@ -56,10 +77,11 @@ async def websocket_realtime_endpoint(
 
     old_ws = arena_manager.active_connections.get(user_id)
     if old_ws and old_ws is not websocket:
-        try:
-            await old_ws.close(code=4001, reason="Tài khoản đã đăng nhập trên thiết bị khác.")
-        except Exception:
-            pass
+        await websocket.close(
+            code=4009,
+            reason="Tài khoản đang được đăng nhập trên thiết bị khác.",
+        )
+        return
 
     await arena_manager.connect(user_id, websocket)
 

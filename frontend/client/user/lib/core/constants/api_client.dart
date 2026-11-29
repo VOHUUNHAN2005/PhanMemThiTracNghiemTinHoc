@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,6 +11,32 @@ typedef HeaderMap = Map<String, String>;
 
 class ApiClient {
   static final http.Client _client = http.Client();
+  static String? _cachedDeviceId;
+
+  static Future<String> getDeviceId() async {
+    if (_cachedDeviceId != null) return _cachedDeviceId!;
+
+    try {
+      final file = File('${Directory.systemTemp.path}/it_quiz_device_id.txt');
+      if (await file.exists()) {
+        final saved = (await file.readAsString()).trim();
+        if (saved.isNotEmpty) {
+          _cachedDeviceId = saved;
+          return saved;
+        }
+      }
+
+      final rand = Random.secure();
+      final suffix = List.generate(12, (_) => rand.nextInt(16).toRadixString(16)).join();
+      final newId = 'dev_${DateTime.now().millisecondsSinceEpoch}_$suffix';
+      await file.writeAsString(newId);
+      _cachedDeviceId = newId;
+      return newId;
+    } catch (_) {
+      _cachedDeviceId ??= 'dev_${DateTime.now().millisecondsSinceEpoch}';
+      return _cachedDeviceId!;
+    }
+  }
 
   static Future<HeaderMap> _getHeaders({
     bool isJson = true,
@@ -18,9 +45,11 @@ class ApiClient {
     final token = await FirebaseAuth.instance.currentUser?.getIdToken(
       forceRefresh,
     );
+    final deviceId = await getDeviceId();
 
     return {
       if (token != null) 'Authorization': 'Bearer $token',
+      'X-Device-Id': deviceId,
       if (isJson) 'Content-Type': 'application/json',
       'ngrok-skip-browser-warning': 'true',
       'Connection': 'keep-alive',
@@ -46,7 +75,6 @@ class ApiClient {
       }
 
       attempt++;
-
       await Future.delayed(Duration(milliseconds: 250 * attempt));
     }
   }
@@ -116,11 +144,13 @@ class ApiClient {
         final token = await FirebaseAuth.instance.currentUser?.getIdToken(
           forceRefresh,
         );
+        final deviceId = await getDeviceId();
 
         final request = http.MultipartRequest('POST', Uri.parse(url));
 
         request.headers['ngrok-skip-browser-warning'] = 'true';
         request.headers['Connection'] = 'keep-alive';
+        request.headers['X-Device-Id'] = deviceId;
 
         if (token != null) {
           request.headers['Authorization'] = 'Bearer $token';

@@ -2,7 +2,7 @@ class AttemptHistoryModel {
   final int maLuotLam;
   final int maBoDe;
   final String tenBoDe;
-  final String loaiBoDe; // 'THI_CHINH_THUC' | 'LUYEN_TAP'
+  final String loaiBoDe;
   final String tenChuDe;
   final String trangThai;
   final DateTime? thoiGianBatDau;
@@ -37,12 +37,8 @@ class AttemptHistoryModel {
       loaiBoDe: (json['LoaiBoDe'] ?? 'LUYEN_TAP').toString(),
       tenChuDe: (json['TenChuDe'] ?? 'Chủ đề chung').toString(),
       trangThai: (json['TrangThai'] ?? '').toString(),
-      thoiGianBatDau: json['ThoiGianBatDau'] != null
-          ? DateTime.tryParse(json['ThoiGianBatDau'].toString())?.toLocal()
-          : null,
-      thoiGianNopBai: json['ThoiGianNopBai'] != null
-          ? DateTime.tryParse(json['ThoiGianNopBai'].toString())?.toLocal()
-          : null,
+      thoiGianBatDau: _parseVnDateTime(json['ThoiGianBatDau']),
+      thoiGianNopBai: _parseVnDateTime(json['ThoiGianNopBai']),
       thoiGianLamGiay:
           int.tryParse((json['ThoiGianLamGiay'] ?? 0).toString()) ?? 0,
       soCauDung: int.tryParse((json['SoCauDung'] ?? 0).toString()) ?? 0,
@@ -110,7 +106,9 @@ class AttemptQuestionReview {
       traLoiDung: json['TraLoiDung'] == true || json['TraLoiDung'] == 1,
       dapAn: rawOptions
           .whereType()
-          .map((e) => AttemptAnswerOption.fromJson(Map<String, dynamic>.from(e)))
+          .map(
+            (e) => AttemptAnswerOption.fromJson(Map<String, dynamic>.from(e)),
+          )
           .toList(),
     );
   }
@@ -145,8 +143,7 @@ class AttemptDetailModel {
     required this.danhSachCauHoi,
   });
 
-  int get soCauChuaLam =>
-      danhSachCauHoi.where((q) => !q.daTraLoi).length;
+  int get soCauChuaLam => danhSachCauHoi.where((q) => !q.daTraLoi).length;
 
   int get soCauSai =>
       danhSachCauHoi.where((q) => q.daTraLoi && !q.traLoiDung).length;
@@ -180,4 +177,17 @@ class AttemptDetailModel {
           .toList(),
     );
   }
+}
+
+DateTime? _parseVnDateTime(dynamic raw) {
+  if (raw == null) return null;
+  final str = raw.toString().trim();
+  if (str.isEmpty) return null;
+  if (str.endsWith('Z')) {
+    final utc = DateTime.tryParse(str);
+    return utc?.toUtc().add(const Duration(hours: 7));
+  }
+  // Bỏ phần offset (+07:00) nếu có để lấy nguyên giờ mặt đồng hồ VN
+  final clean = str.length >= 19 ? str.substring(0, 19) : str;
+  return DateTime.tryParse(clean);
 }

@@ -42,7 +42,7 @@ def toggle_favorite_exam(
         }
 
     db.execute(
-        text("INSERT INTO BoDeYeuThich (MaNguoiDung, MaBoDe, NgayLuu) VALUES (:me, :bo_de, GETDATE())"),
+        text("INSERT INTO BoDeYeuThich (MaNguoiDung, MaBoDe, NgayLuu) VALUES (:me, :bo_de, DATEADD(HOUR, 7, SYSUTCDATETIME()))"),
         {"me": me_id, "bo_de": ma_bo_de},
     )
     db.commit()

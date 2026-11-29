@@ -1,4 +1,4 @@
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -8,23 +8,11 @@ from security import get_current_user
 
 router = APIRouter(prefix="/api/users/me", tags=["User History"])
 
-VN_TZ = timezone(timedelta(hours=7))
 
-
-def _utc_to_vn_iso(dt: datetime | None) -> str | None:
+def _to_iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(VN_TZ).isoformat()
-
-
-def _vn_to_iso(dt: datetime | None) -> str | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=VN_TZ)
-    return dt.astimezone(VN_TZ).isoformat()
+    return dt.isoformat() if isinstance(dt, datetime) else str(dt)
 
 
 @router.get("/history")
@@ -44,7 +32,7 @@ def get_my_activity_history(
                 c.TenChuDe,
                 l.ThoiGianBatDau,
                 l.ThoiGianNopBai,
-                DATEDIFF(SECOND, l.ThoiGianBatDau, ISNULL(l.ThoiGianNopBai, SYSUTCDATETIME())) AS ThoiGianLamGiay,
+                DATEDIFF(SECOND, l.ThoiGianBatDau, ISNULL(l.ThoiGianNopBai, DATEADD(HOUR, 7, SYSUTCDATETIME()))) AS ThoiGianLamGiay,
                 l.TrangThai,
                 l.SoCauDung,
                 l.TongSoCau,
@@ -68,8 +56,8 @@ def get_my_activity_history(
         item = dict(a)
         if item["DiemSo"] is not None:
             item["DiemSo"] = float(item["DiemSo"])
-        item["ThoiGianBatDau"] = _utc_to_vn_iso(item["ThoiGianBatDau"])
-        item["ThoiGianNopBai"] = _utc_to_vn_iso(item["ThoiGianNopBai"])
+        item["ThoiGianBatDau"] = _to_iso(item["ThoiGianBatDau"])
+        item["ThoiGianNopBai"] = _to_iso(item["ThoiGianNopBai"])
         item["DaDat"] = bool(item["DaDat"]) if item["DaDat"] is not None else False
         item["DaNhanCup"] = bool(item["DaNhanCup"]) if item["DaNhanCup"] is not None else False
 
@@ -101,7 +89,7 @@ def get_my_activity_history(
     cup_list = []
     for log in cup_logs:
         item = dict(log)
-        item["NgayTao"] = _vn_to_iso(item["NgayTao"])
+        item["NgayTao"] = _to_iso(item["NgayTao"])
         cup_list.append(item)
 
     avg_score = round(sum(completed_scores) / len(completed_scores), 2) if completed_scores else 0.0
@@ -139,7 +127,7 @@ def get_my_attempt_detail(
                 c.TenChuDe,
                 l.ThoiGianBatDau,
                 l.ThoiGianNopBai,
-                DATEDIFF(SECOND, l.ThoiGianBatDau, ISNULL(l.ThoiGianNopBai, SYSUTCDATETIME())) AS ThoiGianLamGiay,
+                DATEDIFF(SECOND, l.ThoiGianBatDau, ISNULL(l.ThoiGianNopBai, DATEADD(HOUR, 7, SYSUTCDATETIME()))) AS ThoiGianLamGiay,
                 l.TrangThai,
                 l.SoCauDung,
                 l.TongSoCau,
@@ -247,12 +235,12 @@ def get_my_attempt_detail(
     attempt_info = dict(attempt)
     if attempt_info["DiemSo"] is not None:
         attempt_info["DiemSo"] = float(attempt_info["DiemSo"])
-    attempt_info["ThoiGianBatDau"] = _utc_to_vn_iso(attempt_info["ThoiGianBatDau"])
-    attempt_info["ThoiGianNopBai"] = _utc_to_vn_iso(attempt_info["ThoiGianNopBai"])
+    attempt_info["ThoiGianBatDau"] = _to_iso(attempt_info["ThoiGianBatDau"])
+    attempt_info["ThoiGianNopBai"] = _to_iso(attempt_info["ThoiGianNopBai"])
     attempt_info["DaDat"] = bool(attempt_info["DaDat"]) if attempt_info["DaDat"] is not None else False
     attempt_info["DaNhanCup"] = bool(attempt_info["DaNhanCup"]) if attempt_info["DaNhanCup"] is not None else False
 
     return {
         "attempt": attempt_info,
         "questions": question_details,
-    }
+    }   

@@ -36,9 +36,10 @@ class AuthService {
     final userData = jsonDecode(utf8.decode(res.bodyBytes));
 
     try {
+      final realDeviceId = await ApiClient.getDeviceId();
       await ApiClient.post(
         ApiConstants.syncDevice,
-        body: {'MaThietBiHienTai': deviceId},
+        body: {'MaThietBiHienTai': realDeviceId},
       );
     } catch (_) {}
 

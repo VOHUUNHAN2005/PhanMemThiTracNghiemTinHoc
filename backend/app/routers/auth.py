@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from datetime import datetime, timedelta
 from app.database import get_db
 from app.schemas.user import DeviceSyncRequest, UserRegisterRequest, UserUpdateProfile
 from app.services.arena_manager import arena_manager
@@ -114,7 +115,7 @@ def register_user(
                 VALUES (
                     :uid, :username, :email, 'FIREBASE_AUTH', :hoten,
                     :avatar, 'THI_SINH', 0, :mahang,
-                    0, SYSUTCDATETIME(), 'HOAT_DONG'
+                    0, DATEADD(HOUR, 7, SYSUTCDATETIME()), 'HOAT_DONG'
                 )
             """),
             {
@@ -195,7 +196,11 @@ async def sync_device_and_push_token(
 ):
     firebase_uid = token_data.get("uid")
     user = db.execute(
-        text("SELECT MaNguoiDung, MaThietBiHienTai FROM NguoiDung WHERE FirebaseUid = :uid"),
+        text("""
+            SELECT MaNguoiDung, MaThietBiHienTai, TrangThaiOnline, HoatDongCuoi
+            FROM NguoiDung
+            WHERE FirebaseUid = :uid
+        """),
         {"uid": firebase_uid},
     ).mappings().first()
 
@@ -204,6 +209,25 @@ async def sync_device_and_push_token(
 
     new_device = payload.MaThietBiHienTai.strip() if payload.MaThietBiHienTai else None
     old_device = (user.get("MaThietBiHienTai") or "").strip()
+    user_id = user["MaNguoiDung"]
+
+    has_active_ws = user_id in arena_manager.active_connections
+    is_recently_active = False
+    if user.get("HoatDongCuoi"):
+        now_vn = datetime.utcnow() + timedelta(hours=7)
+        diff = abs((now_vn - user["HoatDongCuoi"]).total_seconds())
+        is_recently_active = bool(user.get("TrangThaiOnline")) and diff <= 90
+
+    if (
+        new_device
+        and old_device
+        and new_device != old_device
+        and (has_active_ws or is_recently_active)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="DEVICE_IN_USE: Tài khoản này đang được đăng nhập trên một thiết bị khác. Vui lòng đăng xuất thiết bị cũ trước!",
+        )
 
     db.execute(
         text("""
@@ -211,29 +235,16 @@ async def sync_device_and_push_token(
             SET MaThietBiHienTai = COALESCE(:device, MaThietBiHienTai),
                 PushToken = COALESCE(:push_token, PushToken),
                 TrangThaiOnline = 1,
-                HoatDongCuoi = SYSUTCDATETIME()
+                HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME())
             WHERE MaNguoiDung = :id
         """),
         {
             "device": new_device,
             "push_token": payload.PushToken,
-            "id": user["MaNguoiDung"],
+            "id": user_id,
         },
     )
     db.commit()
-
-    # Nếu đăng nhập từ thiết bị khác với thiết bị đang hoạt động, đá phiên WebSocket cũ ngay
-    if new_device and old_device and new_device != old_device:
-        old_ws = arena_manager.active_connections.get(user["MaNguoiDung"])
-        if old_ws:
-            try:
-                await old_ws.close(
-                    code=4001,
-                    reason="Tài khoản đã đăng nhập trên thiết bị khác.",
-                )
-            except Exception:
-                pass
-
     return {"message": "Đã cập nhật thông tin thiết bị."}
 
 
@@ -248,7 +259,7 @@ def logout_user(
             UPDATE NguoiDung
             SET TrangThaiOnline = 0,
                 MaThietBiHienTai = NULL,
-                HoatDongCuoi = SYSUTCDATETIME()
+                HoatDongCuoi = DATEADD(HOUR, 7, SYSUTCDATETIME())
             WHERE FirebaseUid = :uid
         """),
         {"uid": firebase_uid},

@@ -21,10 +21,10 @@ class CheatReportRequest(BaseModel):
 
 def _parse_utc(dt_val) -> datetime:
     if isinstance(dt_val, str):
-        dt_val = datetime.fromisoformat(dt_val.replace("Z", "+00:00"))
-    if dt_val.tzinfo is None:
-        return dt_val.replace(tzinfo=timezone.utc)
-    return dt_val.astimezone(timezone.utc)
+        dt_val = datetime.fromisoformat(dt_val.replace("Z", ""))
+    if dt_val.tzinfo is not None:
+        return dt_val.replace(tzinfo=None)
+    return dt_val
 
 
 def _grade_and_finalize_attempt(db: Session, attempt: dict, force_status: str | None = None) -> dict:
@@ -32,7 +32,7 @@ def _grade_and_finalize_attempt(db: Session, attempt: dict, force_status: str | 
     me_id = attempt["MaNguoiDung"]
     ma_bo_de = attempt["MaBoDe"]
 
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now()
     start_utc = _parse_utc(attempt["ThoiGianBatDau"])
     limit_minutes = attempt["ThoiGianLamBai"] or 0
     deadline_utc = start_utc + timedelta(minutes=limit_minutes, seconds=NETWORK_GRACE_SECONDS)
@@ -139,7 +139,7 @@ def _grade_and_finalize_attempt(db: Session, attempt: dict, force_status: str | 
         text("""
             UPDATE LuotLamBai
             SET TrangThai = :status,
-                ThoiGianNopBai = SYSUTCDATETIME(),
+                ThoiGianNopBai = DATEADD(HOUR, 7, SYSUTCDATETIME()),
                 SoCauDung = :dung,
                 DiemSo = :diem,
                 DaDat = :dat,
@@ -235,7 +235,7 @@ def start_official_exam(
                 text("""
                     UPDATE LuotLamBai
                     SET TrangThai = 'HUY_GIAN_LAN',
-                        ThoiGianNopBai = SYSUTCDATETIME(),
+                        ThoiGianNopBai = DATEADD(HOUR, 7, SYSUTCDATETIME()),
                         SoCauDung = 0,
                         DiemSo = 0,
                         DaDat = 0
@@ -355,7 +355,7 @@ def save_official_answer(
 
     start_utc = _parse_utc(attempt["ThoiGianBatDau"])
     deadline_utc = start_utc + timedelta(minutes=attempt["ThoiGianLamBai"], seconds=NETWORK_GRACE_SECONDS)
-    if datetime.now(timezone.utc) > deadline_utc:
+    if datetime.now() > deadline_utc:
         raise HTTPException(status_code=408, detail="Đã hết thời gian làm bài!")
 
     q_info = db.execute(
@@ -456,7 +456,7 @@ def abort_official_exam(
             text("""
                 UPDATE LuotLamBai
                 SET TrangThai = 'HUY_GIAN_LAN',
-                    ThoiGianNopBai = SYSUTCDATETIME(),
+                    ThoiGianNopBai = DATEADD(HOUR, 7, SYSUTCDATETIME()),
                     SoCauDung = 0,
                     DiemSo = 0,
                     DaDat = 0
@@ -496,7 +496,7 @@ def report_official_exam_cheat(
         text("""
             UPDATE LuotLamBai
             SET TrangThai = 'HUY_GIAN_LAN',
-                ThoiGianNopBai = SYSUTCDATETIME(),
+                ThoiGianNopBai = DATEADD(HOUR, 7, SYSUTCDATETIME()),
                 SoCauDung = 0,
                 DiemSo = 0,
                 DaDat = 0

@@ -310,7 +310,7 @@ async def send_friend_request(
                 UPDATE KetBan
                 SET MaNguoiGui = :me,
                     TrangThai = 'CHO_DUYET',
-                    NgayTao = SYSUTCDATETIME(),
+                    NgayTao = DATEADD(HOUR, 7, SYSUTCDATETIME()),
                     NgayCapNhat = NULL
                 WHERE MaKetBan = :id
             """),
@@ -399,7 +399,7 @@ async def respond_friend_request(
     db.execute(
         text("""
             UPDATE KetBan
-            SET TrangThai = :st, NgayCapNhat = SYSUTCDATETIME()
+            SET TrangThai = :st, NgayCapNhat = DATEADD(HOUR, 7, SYSUTCDATETIME())
             WHERE MaKetBan = :id
         """),
         {"st": new_status, "id": payload.MaKetBan},

@@ -73,7 +73,7 @@
 #     db.execute(
 #         text("""
 #             INSERT INTO BoDeYeuThich (MaNguoiDung, MaBoDe, NgayLuu)
-#             VALUES (:me, :bo_de, GETDATE())
+#             VALUES (:me, :bo_de, DATEADD(HOUR, 7, SYSUTCDATETIME()))
 #         """),
 #         {"me": me_id, "bo_de": ma_bo_de},
 #     )
@@ -284,7 +284,7 @@
 #                 UPDATE DanhGiaBoDe
 #                 SET SoSao = :sao,
 #                     BinhLuan = :gopy,
-#                     NgayDanhGia = GETDATE()
+#                     NgayDanhGia = DATEADD(HOUR, 7, SYSUTCDATETIME())
 #                 WHERE MaDanhGia = :id
 #             """),
 #             {"sao": payload.SoSao, "gopy": gop_y_clean, "id": existing["MaDanhGia"]},
@@ -294,7 +294,7 @@
 #         db.execute(
 #             text("""
 #                 INSERT INTO DanhGiaBoDe (MaBoDe, MaNguoiDung, SoSao, BinhLuan, NgayDanhGia)
-#                 VALUES (:bo_de, :me, :sao, :gopy, GETDATE())
+#                 VALUES (:bo_de, :me, :sao, :gopy, DATEADD(HOUR, 7, SYSUTCDATETIME()))
 #             """),
 #             {"bo_de": ma_bo_de, "me": me_id, "sao": payload.SoSao, "gopy": gop_y_clean},
 #         )

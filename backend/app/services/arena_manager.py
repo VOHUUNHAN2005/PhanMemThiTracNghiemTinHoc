@@ -422,7 +422,7 @@ class ArenaRealtimeManager:
 
         host = room.players[host_id]
         exp_dt = inserted["ThoiGianHetHan"]
-        exp_iso = f"{exp_dt.isoformat()}+07:00" if exp_dt and exp_dt.tzinfo is None else (exp_dt.isoformat() if exp_dt else None)
+        exp_iso = f"{exp_dt.isoformat()}" if exp_dt and exp_dt.tzinfo is None else (exp_dt.isoformat() if exp_dt else None)
         payload = {
             "MaLoiMoi": inserted["MaLoiMoi"],
             "MaPhong": room.ma_phong,
