@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -32,7 +32,7 @@ def _grade_and_finalize_attempt(db: Session, attempt: dict, force_status: str | 
     me_id = attempt["MaNguoiDung"]
     ma_bo_de = attempt["MaBoDe"]
 
-    now_utc = datetime.now()
+    now_utc = datetime.now(timezone(timedelta(hours=7))).replace(tzinfo=None)
     start_utc = _parse_utc(attempt["ThoiGianBatDau"])
     limit_minutes = attempt["ThoiGianLamBai"] or 0
     deadline_utc = start_utc + timedelta(minutes=limit_minutes, seconds=NETWORK_GRACE_SECONDS)
@@ -224,7 +224,7 @@ def start_official_exam(
         text("""
             SELECT MaLuotLam
             FROM LuotLamBai
-            WHERE MaNguoiDung = :me AND MaBoDe = :bo_de AND TrangThai = 'DANG_LAM'
+            WHERE MaNguoiDung = :me AND MaBoDe = :bo_de AND TrangThai = 'DANG_LAM' AND ABS(DATEDIFF(SECOND, ThoiGianBatDau, DATEADD(HOUR, 7, SYSUTCDATETIME()))) > 5
         """),
         {"me": me_id, "bo_de": ma_bo_de},
     ).mappings().all()
@@ -292,20 +292,32 @@ def start_official_exam(
     questions_list = list(questions_dict.values())
     tong_so_cau = len(questions_list)
 
-    inserted = db.execute(
-        text("""
-            INSERT INTO LuotLamBai (MaNguoiDung, MaBoDe, MaThietBiLamBai, TrangThai, TongSoCau)
-            OUTPUT INSERTED.MaLuotLam, INSERTED.ThoiGianBatDau
-            VALUES (:me, :bo_de, :device, 'DANG_LAM', :tong)
-        """),
-        {
-            "me": me_id,
-            "bo_de": ma_bo_de,
-            "device": current_user.get("MaThietBiHienTai"),
-            "tong": tong_so_cau,
-        },
-    ).mappings().first()
-    db.commit()
+    try:
+        inserted = db.execute(
+            text("""
+                INSERT INTO LuotLamBai (MaNguoiDung, MaBoDe, MaThietBiLamBai, TrangThai, TongSoCau)
+                OUTPUT INSERTED.MaLuotLam, INSERTED.ThoiGianBatDau
+                VALUES (:me, :bo_de, :device, 'DANG_LAM', :tong)
+            """),
+            {
+                "me": me_id,
+                "bo_de": ma_bo_de,
+                "device": current_user.get("MaThietBiHienTai"),
+                "tong": tong_so_cau,
+            },
+        ).mappings().first()
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        inserted = db.execute(
+            text("""
+                SELECT TOP 1 MaLuotLam, ThoiGianBatDau
+                FROM LuotLamBai
+                WHERE MaNguoiDung = :me AND MaBoDe = :bo_de AND TrangThai = 'DANG_LAM'
+                ORDER BY MaLuotLam DESC
+            """),
+            {"me": me_id, "bo_de": ma_bo_de},
+        ).mappings().first()
 
     start_utc = _parse_utc(inserted["ThoiGianBatDau"])
     thoi_gian_giay = bo_de["ThoiGianLamBai"] * 60
@@ -355,7 +367,8 @@ def save_official_answer(
 
     start_utc = _parse_utc(attempt["ThoiGianBatDau"])
     deadline_utc = start_utc + timedelta(minutes=attempt["ThoiGianLamBai"], seconds=NETWORK_GRACE_SECONDS)
-    if datetime.now() > deadline_utc:
+    now_vn = datetime.now(timezone(timedelta(hours=7))).replace(tzinfo=None)
+    if now_vn > deadline_utc:
         raise HTTPException(status_code=408, detail="Đã hết thời gian làm bài!")
 
     q_info = db.execute(

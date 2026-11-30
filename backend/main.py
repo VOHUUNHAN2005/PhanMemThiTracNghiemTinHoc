@@ -22,7 +22,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routers import auth
 from fastapi.staticfiles import StaticFiles
 os.makedirs("static/upload_avatars", exist_ok=True)
+from fastapi.middleware.gzip import GZipMiddleware
 app = FastAPI(title="IT Quiz App API", version="1.0.0")
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 app.add_middleware(
     CORSMiddleware,

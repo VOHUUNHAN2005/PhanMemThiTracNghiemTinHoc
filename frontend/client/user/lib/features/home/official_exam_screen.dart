@@ -361,17 +361,6 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
   }
 
   DateTime _computeDeadlineFromSession(Map<String, dynamic> session) {
-    final rawDeadline = session['ThoiGianHetHanUTC']?.toString();
-    if (rawDeadline != null && rawDeadline.isNotEmpty) {
-      final normalized =
-          (rawDeadline.endsWith('Z') || rawDeadline.contains('+'))
-          ? rawDeadline
-          : '${rawDeadline}Z';
-      final parsed = DateTime.tryParse(normalized);
-      if (parsed != null) {
-        return parsed.toUtc().add(const Duration(seconds: _graceSeconds));
-      }
-    }
     final rawSeconds = session['ThoiGianConLaiGiay'];
     final int seconds = rawSeconds is int
         ? rawSeconds
@@ -393,7 +382,7 @@ class _OfficialExamScreenState extends State<OfficialExamScreen>
           (session['DanhSachCauHoi'] as List?) ?? const [];
       final deadline = _computeDeadlineFromSession(session);
       final remaining = deadline
-          .difference(DateTime.now())
+          .difference(DateTime.now().toUtc())
           .inSeconds
           .clamp(0, 86400);
 
