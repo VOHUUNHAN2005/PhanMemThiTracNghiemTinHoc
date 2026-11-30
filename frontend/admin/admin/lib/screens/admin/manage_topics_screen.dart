@@ -140,12 +140,18 @@ class _ManageTopicsScreenState extends State {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'Tổng số chủ đề: ${_topics.length}',
@@ -154,27 +160,31 @@ class _ManageTopicsScreenState extends State {
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF475569)),
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Tải lại',
-                onPressed: _loadTopics,
-                icon: const Icon(Icons.refresh),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                ),
-                onPressed: () => _openTopicFormDialog(),
-                icon: const Icon(Icons.add),
-                label: const Text('Thêm Chủ đề mới'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Tải lại',
+                    onPressed: _loadTopics,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                  const SizedBox(width: 6),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                    ),
+                    onPressed: () => _openTopicFormDialog(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Thêm Chủ đề mới'),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: Container(
               decoration: BoxDecoration(

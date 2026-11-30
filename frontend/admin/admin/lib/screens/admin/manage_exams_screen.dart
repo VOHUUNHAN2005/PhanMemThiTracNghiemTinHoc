@@ -100,13 +100,15 @@ class _ManageExamsScreenState extends State {
                 children: [
                   const Icon(Icons.speed_rounded, color: Color(0xFFD97706)),
                   const SizedBox(width: 10),
-                  Text(
-                    avgDiff != null
-                        ? 'Độ khó trung bình: $avgDiff / 5.0 ($total lượt đánh giá)'
-                        : 'Chưa có thí sinh nào đánh giá đề thi này.',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF92400E),
+                  Expanded(
+                    child: Text(
+                      avgDiff != null
+                          ? 'Độ khó trung bình: $avgDiff / 5.0 ($total lượt đánh giá)'
+                          : 'Chưa có thí sinh nào đánh giá đề thi này.',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF92400E),
+                      ),
                     ),
                   ),
                 ],
@@ -141,15 +143,16 @@ class _ManageExamsScreenState extends State {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
-                          Expanded(
-                            child: Text(
-                              '${fb['HoTen'] ?? 'Thí sinh'} (${fb['Email'] ?? ''})',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.5,
-                              ),
+                          Text(
+                            '${fb['HoTen'] ?? 'Thí sinh'} (${fb['Email'] ?? ''})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
                             ),
                           ),
                           Container(
@@ -280,6 +283,7 @@ class _ManageExamsScreenState extends State {
       width: 600,
       confirmText: 'Bắt đầu sinh đề thi',
       bodyBuilder: (ctx, setModalState) {
+        final isMobileDialog = MediaQuery.of(ctx).size.width < 600;
         final topic = getSelectedTopic();
         final availEasy = (topic['SoCauDe'] ?? 0) as int;
         final availMed = (topic['SoCauTrungBinh'] ?? 0) as int;
@@ -297,6 +301,80 @@ class _ManageExamsScreenState extends State {
         final validNumExams = numExams >= 1 && numExams <= 50;
         final allEnough =
             okEasy && okMed && okHard && validNumExams && totalPerExam > 0;
+
+        final prefixField = TextField(
+          controller: prefixCtrl,
+          maxLength: 100,
+          decoration: modernInputDecoration(
+            label: 'Tiền tố tên đề thi (Tùy chọn)',
+            hint: 'VD: Đề thi ${topic['TenChuDe']}',
+            prefixIcon: Icons.title_rounded,
+          ).copyWith(counterText: ''),
+        );
+
+        final numExamsField = TextField(
+          controller: numExamsCtrl,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(2),
+          ],
+          onChanged: (_) => setModalState(() {}),
+          decoration: modernInputDecoration(
+            label: 'Số mã đề (1-50) *',
+            hint: '5',
+            prefixIcon: Icons.copy_all_rounded,
+          ),
+        );
+
+        final durationField = TextField(
+          controller: durationCtrl,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(3),
+          ],
+          decoration: modernInputDecoration(
+            label: 'Thời gian (1-300 phút) *',
+            hint: '30',
+            prefixIcon: Icons.timer_outlined,
+          ),
+        );
+
+        final passField = TextField(
+          controller: passScoreCtrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.\d{0,2})?$')),
+          ],
+          decoration: modernInputDecoration(
+            label: 'Điểm đạt (0 - 10) *',
+            hint: '5.0',
+            prefixIcon: Icons.grade_outlined,
+          ),
+        );
+
+        final statusField = modernDropdownField(
+          value: selectedStatus,
+          label: 'Trạng thái',
+          prefixIcon: Icons.visibility_outlined,
+          items: [
+            buildModernDropdownItem(
+              value: 'CONG_KHAI',
+              text: 'Mở thi ngay',
+              icon: Icons.public_rounded,
+              iconColor: const Color(0xFF16A34A),
+            ),
+            buildModernDropdownItem(
+              value: 'NHAP',
+              text: 'Bản nháp',
+              icon: Icons.edit_note_rounded,
+              iconColor: const Color(0xFF64748B),
+            ),
+          ],
+          onChanged: (val) =>
+              setModalState(() => selectedStatus = val as String),
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,39 +456,18 @@ class _ManageExamsScreenState extends State {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: prefixCtrl,
-                    maxLength: 100,
-                    decoration: modernInputDecoration(
-                      label: 'Tiền tố tên đề thi (Tùy chọn)',
-                      hint: 'VD: Đề thi ${topic['TenChuDe']}',
-                      prefixIcon: Icons.title_rounded,
-                    ).copyWith(counterText: ''),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: numExamsCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    onChanged: (_) => setModalState(() {}),
-                    decoration: modernInputDecoration(
-                      label: 'Số mã đề (1-50) *',
-                      hint: '5',
-                      prefixIcon: Icons.copy_all_rounded,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            if (isMobileDialog) ...[
+              prefixField,
+              const SizedBox(height: 12),
+              numExamsField,
+            ] else
+              Row(
+                children: [
+                  Expanded(flex: 2, child: prefixField),
+                  const SizedBox(width: 12),
+                  Expanded(child: numExamsField),
+                ],
+              ),
             const SizedBox(height: 16),
             const Text(
               'Ma trận độ khó cho MỖI mã đề thi:',
@@ -432,12 +489,14 @@ class _ManageExamsScreenState extends State {
                     ],
                     onChanged: (_) => setModalState(() {}),
                     decoration: modernInputDecoration(
-                      label: 'Số câu Dễ / đề',
-                      prefixIcon: Icons.signal_cellular_alt_1_bar_rounded,
+                      label: isMobileDialog ? 'Dễ / đề' : 'Số câu Dễ / đề',
+                      prefixIcon: isMobileDialog
+                          ? null
+                          : Icons.signal_cellular_alt_1_bar_rounded,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: medCtrl,
@@ -448,12 +507,14 @@ class _ManageExamsScreenState extends State {
                     ],
                     onChanged: (_) => setModalState(() {}),
                     decoration: modernInputDecoration(
-                      label: 'Số câu TB / đề',
-                      prefixIcon: Icons.signal_cellular_alt_2_bar_rounded,
+                      label: isMobileDialog ? 'TB / đề' : 'Số câu TB / đề',
+                      prefixIcon: isMobileDialog
+                          ? null
+                          : Icons.signal_cellular_alt_2_bar_rounded,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: hardCtrl,
@@ -464,74 +525,36 @@ class _ManageExamsScreenState extends State {
                     ],
                     onChanged: (_) => setModalState(() {}),
                     decoration: modernInputDecoration(
-                      label: 'Số câu Khó / đề',
-                      prefixIcon: Icons.signal_cellular_alt_rounded,
+                      label: isMobileDialog ? 'Khó / đề' : 'Số câu Khó / đề',
+                      prefixIcon: isMobileDialog
+                          ? null
+                          : Icons.signal_cellular_alt_rounded,
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: durationCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(3),
-                    ],
-                    decoration: modernInputDecoration(
-                      label: 'Thời gian (1-300 phút) *',
-                      hint: '30',
-                      prefixIcon: Icons.timer_outlined,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: passScoreCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d{0,2}(\.\d{0,2})?$')),
-                    ],
-                    decoration: modernInputDecoration(
-                      label: 'Điểm đạt (0 - 10) *',
-                      hint: '5.0',
-                      prefixIcon: Icons.grade_outlined,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: modernDropdownField(
-                    value: selectedStatus,
-                    label: 'Trạng thái',
-                    prefixIcon: Icons.visibility_outlined,
-                    items: [
-                      buildModernDropdownItem(
-                        value: 'CONG_KHAI',
-                        text: 'Mở thi ngay',
-                        icon: Icons.public_rounded,
-                        iconColor: const Color(0xFF16A34A),
-                      ),
-                      buildModernDropdownItem(
-                        value: 'NHAP',
-                        text: 'Bản nháp',
-                        icon: Icons.edit_note_rounded,
-                        iconColor: const Color(0xFF64748B),
-                      ),
-                    ],
-                    onChanged: (val) =>
-                        setModalState(() => selectedStatus = val as String),
-                  ),
-                ),
-              ],
-            ),
+            if (isMobileDialog) ...[
+              Row(
+                children: [
+                  Expanded(child: durationField),
+                  const SizedBox(width: 10),
+                  Expanded(child: passField),
+                ],
+              ),
+              const SizedBox(height: 12),
+              statusField,
+            ] else
+              Row(
+                children: [
+                  Expanded(child: durationField),
+                  const SizedBox(width: 10),
+                  Expanded(child: passField),
+                  const SizedBox(width: 10),
+                  Expanded(child: statusField),
+                ],
+              ),
           ],
         );
       },
@@ -624,118 +647,123 @@ class _ManageExamsScreenState extends State {
       accentColor: const Color(0xFF2563EB),
       width: 560,
       confirmText: isEdit ? 'Lưu thay đổi' : 'Tạo đề thi',
-      bodyBuilder: (ctx, setModalState) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: titleCtrl,
-            maxLength: 150,
-            decoration: modernInputDecoration(
-              label: 'Tên kỳ thi / Đề thi * (Tối thiểu 3 ký tự)',
-              hint: 'VD: Kỳ thi Chứng chỉ Tin học Ứng dụng - Đợt 1',
-              prefixIcon: Icons.title_rounded,
-            ).copyWith(counterText: ''),
+      bodyBuilder: (ctx, setModalState) {
+        final isMobileDialog = MediaQuery.of(ctx).size.width < 600;
+        final durationField = TextField(
+          controller: durationCtrl,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(3),
+          ],
+          decoration: modernInputDecoration(
+            label: 'Thời gian (1-300 phút) *',
+            hint: 'VD: 45',
+            prefixIcon: Icons.timer_outlined,
           ),
-          const SizedBox(height: 16),
-          modernDropdownField(
-            value: selectedTopicId,
-            label: 'Phạm vi chủ đề',
-            prefixIcon: Icons.layers_outlined,
-            items: [
-              buildModernDropdownItem(
-                value: null,
-                text: 'Đề thi tổng hợp (Nhiều chủ đề)',
-                icon: Icons.apps_rounded,
-                iconColor: const Color(0xFF7C3AED),
-              ),
-              ..._topics.map((t) => buildModernDropdownItem(
-                    value: t['MaChuDe'],
-                    text: t['TenChuDe'] ?? '',
-                    icon: Icons.layers_rounded,
-                    iconColor: const Color(0xFF2563EB),
-                  )),
-            ],
-            onChanged: (val) =>
-                setModalState(() => selectedTopicId = val as int?),
+        );
+        final passField = TextField(
+          controller: passScoreCtrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(\.\d{0,2})?$')),
+          ],
+          decoration: modernInputDecoration(
+            label: 'Điểm đạt (0 - 10) *',
+            hint: '5.0',
+            prefixIcon: Icons.grade_outlined,
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: durationCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(3),
-                  ],
-                  decoration: modernInputDecoration(
-                    label: 'Thời gian (1-300 phút) *',
-                    hint: 'VD: 45',
-                    prefixIcon: Icons.timer_outlined,
-                  ),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              maxLength: 150,
+              decoration: modernInputDecoration(
+                label: 'Tên kỳ thi / Đề thi * (Tối thiểu 3 ký tự)',
+                hint: 'VD: Kỳ thi Chứng chỉ Tin học Ứng dụng - Đợt 1',
+                prefixIcon: Icons.title_rounded,
+              ).copyWith(counterText: ''),
+            ),
+            const SizedBox(height: 16),
+            modernDropdownField(
+              value: selectedTopicId,
+              label: 'Phạm vi chủ đề',
+              prefixIcon: Icons.layers_outlined,
+              items: [
+                buildModernDropdownItem(
+                  value: null,
+                  text: 'Đề thi tổng hợp (Nhiều chủ đề)',
+                  icon: Icons.apps_rounded,
+                  iconColor: const Color(0xFF7C3AED),
                 ),
+                ..._topics.map((t) => buildModernDropdownItem(
+                      value: t['MaChuDe'],
+                      text: t['TenChuDe'] ?? '',
+                      icon: Icons.layers_rounded,
+                      iconColor: const Color(0xFF2563EB),
+                    )),
+              ],
+              onChanged: (val) =>
+                  setModalState(() => selectedTopicId = val as int?),
+            ),
+            const SizedBox(height: 16),
+            if (isMobileDialog) ...[
+              durationField,
+              const SizedBox(height: 12),
+              passField,
+            ] else
+              Row(
+                children: [
+                  Expanded(child: durationField),
+                  const SizedBox(width: 12),
+                  Expanded(child: passField),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: passScoreCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d{0,2}(\.\d{0,2})?$')),
-                  ],
-                  decoration: modernInputDecoration(
-                    label: 'Điểm đạt (0 - 10) *',
-                    hint: '5.0',
-                    prefixIcon: Icons.grade_outlined,
-                  ),
+            const SizedBox(height: 16),
+            modernDropdownField(
+              value: selectedStatus,
+              label: 'Trạng thái phát hành',
+              prefixIcon: Icons.publish_rounded,
+              items: [
+                buildModernDropdownItem(
+                  value: 'NHAP',
+                  text: 'Bản nháp (Chưa cho thí sinh thấy)',
+                  icon: Icons.edit_note_rounded,
+                  iconColor: const Color(0xFF64748B),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          modernDropdownField(
-            value: selectedStatus,
-            label: 'Trạng thái phát hành',
-            prefixIcon: Icons.publish_rounded,
-            items: [
-              buildModernDropdownItem(
-                value: 'NHAP',
-                text: 'Bản nháp (Chưa cho thí sinh thấy)',
-                icon: Icons.edit_note_rounded,
-                iconColor: const Color(0xFF64748B),
-              ),
-              buildModernDropdownItem(
-                value: 'CONG_KHAI',
-                text: 'Công khai (Mở thi chính thức)',
-                icon: Icons.public_rounded,
-                iconColor: const Color(0xFF16A34A),
-              ),
-              buildModernDropdownItem(
-                value: 'AN',
-                text: 'Ẩn / Đóng đề thi',
-                icon: Icons.visibility_off_outlined,
-                iconColor: const Color(0xFFDC2626),
-              ),
-            ],
-            onChanged: (val) =>
-                setModalState(() => selectedStatus = val as String),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: descCtrl,
-            maxLines: 3,
-            maxLength: 500,
-            decoration: modernInputDecoration(
-              label: 'Quy chế / Mô tả đề thi',
-              hint: 'Nhập quy định phòng thi hoặc lưu ý cho thí sinh...',
-              prefixIcon: Icons.notes_rounded,
-            ).copyWith(counterText: ''),
-          ),
-        ],
-      ),
+                buildModernDropdownItem(
+                  value: 'CONG_KHAI',
+                  text: 'Công khai (Mở thi chính thức)',
+                  icon: Icons.public_rounded,
+                  iconColor: const Color(0xFF16A34A),
+                ),
+                buildModernDropdownItem(
+                  value: 'AN',
+                  text: 'Ẩn / Đóng đề thi',
+                  icon: Icons.visibility_off_outlined,
+                  iconColor: const Color(0xFFDC2626),
+                ),
+              ],
+              onChanged: (val) =>
+                  setModalState(() => selectedStatus = val as String),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: descCtrl,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: modernInputDecoration(
+                label: 'Quy chế / Mô tả đề thi',
+                hint: 'Nhập quy định phòng thi hoặc lưu ý cho thí sinh...',
+                prefixIcon: Icons.notes_rounded,
+              ).copyWith(counterText: ''),
+            ),
+          ],
+        );
+      },
       onConfirm: () async {
         final title = titleCtrl.text.trim();
         if (title.length < 3) {
@@ -807,15 +835,20 @@ class _ManageExamsScreenState extends State {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 260,
+                width: isMobile ? 220 : 250,
                 child: modernFilterDropdown(
                   value: _filterTopicId,
                   hint: 'Tất cả chủ đề',
@@ -840,45 +873,48 @@ class _ManageExamsScreenState extends State {
                   },
                 ),
               ),
-              const SizedBox(width: 16),
               Text(
                 'Tổng: ${_exams.length} đề thi',
                 style: const TextStyle(
                     color: Color(0xFF64748B), fontWeight: FontWeight.w500),
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Tải lại',
-                onPressed: _loadData,
-                icon: const Icon(Icons.refresh),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4F46E5),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                onPressed: _openAutoGenerateDialog,
-                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: const Text('Sinh đề tự động'),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                onPressed: () => _openExamFormDialog(),
-                icon: const Icon(Icons.add),
-                label: const Text('Tạo thủ công'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Tải lại',
+                    onPressed: _loadData,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                  const SizedBox(width: 4),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4F46E5),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                    ),
+                    onPressed: _openAutoGenerateDialog,
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                    label: const Text('Sinh tự động'),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                    ),
+                    onPressed: () => _openExamFormDialog(),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Tạo thủ công'),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: Container(
               decoration: BoxDecoration(

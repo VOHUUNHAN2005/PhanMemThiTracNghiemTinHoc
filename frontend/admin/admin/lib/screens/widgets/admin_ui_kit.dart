@@ -9,7 +9,7 @@ class AdminScrollableTable extends StatefulWidget {
   State createState() => _AdminScrollableTableState();
 }
 
-class _AdminScrollableTableState extends State {
+class _AdminScrollableTableState extends State<AdminScrollableTable> {
   final ScrollController _horizontalCtrl = ScrollController();
   final ScrollController _verticalCtrl = ScrollController();
 
@@ -22,7 +22,7 @@ class _AdminScrollableTableState extends State {
 
   @override
   Widget build(BuildContext context) {
-    final tableChild = (widget as AdminScrollableTable).child;
+    final tableChild = widget.child;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Scrollbar(
@@ -50,6 +50,88 @@ class _AdminScrollableTableState extends State {
     );
   }
 }
+bool isCompactScreen(BuildContext context) =>
+    MediaQuery.of(context).size.width < 768;
+
+Widget responsiveFormRow({
+  required BuildContext context,
+  required List<Widget> children,
+  List<int>? flexes,
+  double spacing = 12,
+}) {
+  final compact = isCompactScreen(context);
+  if (compact) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int i = 0; i < children.length; i++) ...[
+          if (i > 0) SizedBox(height: spacing),
+          children[i],
+        ],
+      ],
+    );
+  }
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (int i = 0; i < children.length; i++) ...[
+        if (i > 0) SizedBox(width: spacing),
+        Expanded(
+          flex: (flexes != null && i < flexes.length) ? flexes[i] : 1,
+          child: children[i],
+        ),
+      ],
+    ],
+  );
+}
+
+Widget responsiveKpiGrid({
+  required BuildContext context,
+  required List<Widget> cards,
+  double spacing = 12,
+}) {
+  final width = MediaQuery.of(context).size.width;
+  final int columns = width < 520 ? 1 : (width < 1050 ? 2 : cards.length);
+
+  if (columns >= cards.length) {
+    return Row(
+      children: [
+        for (int i = 0; i < cards.length; i++) ...[
+          if (i > 0) SizedBox(width: spacing),
+          Expanded(child: cards[i]),
+        ],
+      ],
+    );
+  }
+
+  final List<Widget> rows = [];
+  for (int i = 0; i < cards.length; i += columns) {
+    final slice = cards.sublist(
+        i, (i + columns) > cards.length ? cards.length : (i + columns));
+    rows.add(
+      Row(
+        children: [
+          for (int j = 0; j < slice.length; j++) ...[
+            if (j > 0) SizedBox(width: spacing),
+            Expanded(child: slice[j]),
+          ],
+          for (int k = slice.length; k < columns; k++) ...[
+            SizedBox(width: spacing),
+            const Expanded(child: SizedBox.shrink()),
+          ],
+        ],
+      ),
+    );
+    if (i + columns < cards.length) {
+      rows.add(SizedBox(height: spacing));
+    }
+  }
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: rows,
+  );
+}
 
 Future showModernModal({
   required BuildContext context,
@@ -71,24 +153,34 @@ Future showModernModal({
     barrierDismissible: false,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) {
+        final screenWidth = MediaQuery.of(ctx).size.width;
+        final isMobile = screenWidth < 600;
+
         return Dialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           backgroundColor: Colors.white,
           elevation: 16,
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Container(
-            width: width,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 12 : 24,
+            vertical: isMobile ? 16 : 24,
+          ),
+          child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.88,
+              maxWidth: width,
+              maxHeight: MediaQuery.of(ctx).size.height * 0.9,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 16, 18),
+                  padding: EdgeInsets.fromLTRB(
+                    isMobile ? 16 : 24,
+                    isMobile ? 14 : 20,
+                    isMobile ? 8 : 16,
+                    isMobile ? 14 : 18,
+                  ),
                   decoration: BoxDecoration(
                     color: accentColor.withValues(alpha: 0.04),
                     borderRadius:
@@ -99,32 +191,36 @@ Future showModernModal({
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: EdgeInsets.all(isMobile ? 8 : 10),
                         decoration: BoxDecoration(
                           color: accentColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(icon, color: accentColor, size: 24),
+                        child: Icon(icon,
+                            color: accentColor, size: isMobile ? 20 : 24),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               title,
-                              style: const TextStyle(
-                                fontSize: 18,
+                              style: TextStyle(
+                                fontSize: isMobile ? 16 : 18,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: const Color(0xFF0F172A),
                               ),
                             ),
                             if (subtitle != null && subtitle.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(
                                 subtitle,
-                                style: const TextStyle(
-                                    fontSize: 13, color: Color(0xFF64748B)),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: isMobile ? 12 : 13,
+                                    color: const Color(0xFF64748B)),
                               ),
                             ],
                           ],
@@ -143,13 +239,15 @@ Future showModernModal({
                 ),
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(isMobile ? 16 : 24),
                     child: bodyBuilder(ctx, setModalState),
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 16 : 24,
+                    vertical: isMobile ? 12 : 16,
+                  ),
                   decoration: const BoxDecoration(
                     color: Color(0xFFF8FAFC),
                     borderRadius:
@@ -161,8 +259,8 @@ Future showModernModal({
                     children: [
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 14),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: isMobile ? 14 : 20, vertical: 12),
                           side: const BorderSide(color: Color(0xFFCBD5E1)),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10)),
@@ -174,37 +272,43 @@ Future showModernModal({
                         child: const Text('Hủy bỏ',
                             style: TextStyle(fontWeight: FontWeight.w600)),
                       ),
-                      const SizedBox(width: 12),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: accentColor,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 24, vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: accentColor,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.symmetric(
+                                horizontal: isMobile ? 16 : 24, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  setModalState(() => isSubmitting = true);
+                                  final ok = await onConfirm();
+                                  if (ctx.mounted) {
+                                    setModalState(() => isSubmitting = false);
+                                    if (ok == true) Navigator.pop(ctx, true);
+                                  }
+                                },
+                          child: isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                      color: Colors.white, strokeWidth: 2),
+                                )
+                              : Text(
+                                  confirmText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
+                                ),
                         ),
-                        onPressed: isSubmitting
-                            ? null
-                            : () async {
-                                setModalState(() => isSubmitting = true);
-                                final ok = await onConfirm();
-                                if (ctx.mounted) {
-                                  setModalState(() => isSubmitting = false);
-                                  if (ok == true) Navigator.pop(ctx, true);
-                                }
-                              },
-                        child: isSubmitting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    color: Colors.white, strokeWidth: 2),
-                              )
-                            : Text(confirmText,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -229,101 +333,110 @@ Future showModernConfirmDialog({
 }) async {
   return showDialog(
     context: context,
-    builder: (ctx) => Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
-      child: Container(
-        width: 420,
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: accentColor, size: 36),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 14, color: Color(0xFF475569), height: 1.5),
-            ),
-            if (highlightText != null && highlightText.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+    builder: (ctx) {
+      final isMobile = MediaQuery.of(ctx).size.width < 600;
+      return Dialog(
+        insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: Colors.white,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: EdgeInsets.all(isMobile ? 20 : 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: accentColor, size: 32),
                 ),
-                child: Text(
-                  highlightText,
+                const SizedBox(height: 16),
+                Text(
+                  title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF0F172A),
-                    fontSize: 14,
                   ),
                 ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                      foregroundColor: const Color(0xFF475569),
-                    ),
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Hủy bỏ',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
-                  ),
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 14, color: Color(0xFF475569), height: 1.5),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accentColor,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                if (highlightText != null && highlightText.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(confirmText,
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    child: Text(
+                      highlightText,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F172A),
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
+                ],
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          foregroundColor: const Color(0xFF475569),
+                        ),
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('Hủy bỏ',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accentColor,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(
+                          confirmText,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

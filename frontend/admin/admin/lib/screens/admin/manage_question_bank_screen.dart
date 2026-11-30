@@ -166,66 +166,70 @@ class _ManageQuestionBankScreenState extends State {
     required Color color,
     String? subtitle,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Flexible(
+                      child: Text(
                         '$count câu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF0F172A),
                         ),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: color,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            color: color,
+                            fontWeight: FontWeight.w600),
+                      ),
                     ],
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -295,123 +299,132 @@ class _ManageQuestionBankScreenState extends State {
       confirmText: isEdit ? 'Lưu cập nhật' : 'Lưu vào ngân hàng',
       bodyBuilder: (ctx, setDialogState) {
         final isMulti = allowMultiAnswer(selectedTypeId);
+        final isMobileDialog = MediaQuery.of(ctx).size.width < 600;
+
+        final topicDropdown = modernDropdownField(
+          value: selectedTopicId,
+          label: 'Chủ đề *',
+          prefixIcon: Icons.layers_outlined,
+          items: _topics.map((t) {
+            return buildModernDropdownItem(
+              value: t['MaChuDe'],
+              text: t['TenChuDe'] ?? '',
+              icon: Icons.layers_rounded,
+              iconColor: const Color(0xFF2563EB),
+            );
+          }).toList(),
+          onChanged: (val) =>
+              setDialogState(() => selectedTopicId = val as int),
+        );
+
+        final typeDropdown = modernDropdownField(
+          value: selectedTypeId,
+          label: 'Loại câu hỏi *',
+          prefixIcon: Icons.checklist_rounded,
+          items: _questionTypes.map((t) {
+            final multi = t['ChoPhepNhieuDapAn'] == true;
+            return buildModernDropdownItem(
+              value: t['MaLoaiCauHoi'],
+              text: t['TenLoai'] ?? '',
+              icon: multi
+                  ? Icons.check_box_outlined
+                  : Icons.radio_button_checked_rounded,
+              iconColor:
+                  multi ? const Color(0xFF7C3AED) : const Color(0xFF0891B2),
+            );
+          }).toList(),
+          onChanged: (val) {
+            final newTypeId = val as int;
+            setDialogState(() {
+              selectedTypeId = newTypeId;
+              if (!allowMultiAnswer(newTypeId)) {
+                int firstTrue = answerCorrects.indexOf(true);
+                for (int i = 0; i < answerCorrects.length; i++) {
+                  answerCorrects[i] = (i == (firstTrue >= 0 ? firstTrue : 0));
+                }
+              }
+            });
+          },
+        );
+
+        final diffDropdown = modernDropdownField(
+          value: selectedDifficulty,
+          label: 'Mức độ câu hỏi *',
+          prefixIcon: Icons.speed_rounded,
+          items: [
+            buildModernDropdownItem(
+              value: 'DE',
+              text: 'Dễ',
+              icon: Icons.signal_cellular_alt_1_bar_rounded,
+              iconColor: const Color(0xFF16A34A),
+            ),
+            buildModernDropdownItem(
+              value: 'TRUNG_BINH',
+              text: 'Trung bình',
+              icon: Icons.signal_cellular_alt_2_bar_rounded,
+              iconColor: const Color(0xFFD97706),
+            ),
+            buildModernDropdownItem(
+              value: 'KHO',
+              text: 'Khó',
+              icon: Icons.signal_cellular_alt_rounded,
+              iconColor: const Color(0xFFDC2626),
+            ),
+          ],
+          onChanged: (val) =>
+              setDialogState(() => selectedDifficulty = val as String),
+        );
+
+        final statusDropdown = modernDropdownField(
+          value: selectedStatus,
+          label: 'Trạng thái',
+          prefixIcon: Icons.visibility_outlined,
+          items: [
+            buildModernDropdownItem(
+              value: 'HOAT_DONG',
+              text: 'Hoạt động (Cho phép bốc đề)',
+              icon: Icons.check_circle_outline_rounded,
+              iconColor: const Color(0xFF16A34A),
+            ),
+            buildModernDropdownItem(
+              value: 'AN',
+              text: 'Ẩn câu hỏi',
+              icon: Icons.visibility_off_outlined,
+              iconColor: const Color(0xFF64748B),
+            ),
+          ],
+          onChanged: (val) =>
+              setDialogState(() => selectedStatus = val as String),
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: modernDropdownField(
-                    value: selectedTopicId,
-                    label: 'Chủ đề *',
-                    prefixIcon: Icons.layers_outlined,
-                    items: _topics.map((t) {
-                      return buildModernDropdownItem(
-                        value: t['MaChuDe'],
-                        text: t['TenChuDe'] ?? '',
-                        icon: Icons.layers_rounded,
-                        iconColor: const Color(0xFF2563EB),
-                      );
-                    }).toList(),
-                    onChanged: (val) =>
-                        setDialogState(() => selectedTopicId = val as int),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: modernDropdownField(
-                    value: selectedTypeId,
-                    label: 'Loại câu hỏi *',
-                    prefixIcon: Icons.checklist_rounded,
-                    items: _questionTypes.map((t) {
-                      final multi = t['ChoPhepNhieuDapAn'] == true;
-                      return buildModernDropdownItem(
-                        value: t['MaLoaiCauHoi'],
-                        text: t['TenLoai'] ?? '',
-                        icon: multi
-                            ? Icons.check_box_outlined
-                            : Icons.radio_button_checked_rounded,
-                        iconColor: multi
-                            ? const Color(0xFF7C3AED)
-                            : const Color(0xFF0891B2),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      final newTypeId = val as int;
-                      setDialogState(() {
-                        selectedTypeId = newTypeId;
-                        if (!allowMultiAnswer(newTypeId)) {
-                          int firstTrue = answerCorrects.indexOf(true);
-                          for (int i = 0; i < answerCorrects.length; i++) {
-                            answerCorrects[i] =
-                                (i == (firstTrue >= 0 ? firstTrue : 0));
-                          }
-                        }
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: modernDropdownField(
-                    value: selectedDifficulty,
-                    label: 'Mức độ câu hỏi *',
-                    prefixIcon: Icons.speed_rounded,
-                    items: [
-                      buildModernDropdownItem(
-                        value: 'DE',
-                        text: 'Dễ',
-                        icon: Icons.signal_cellular_alt_1_bar_rounded,
-                        iconColor: const Color(0xFF16A34A),
-                      ),
-                      buildModernDropdownItem(
-                        value: 'TRUNG_BINH',
-                        text: 'Trung bình',
-                        icon: Icons.signal_cellular_alt_2_bar_rounded,
-                        iconColor: const Color(0xFFD97706),
-                      ),
-                      buildModernDropdownItem(
-                        value: 'KHO',
-                        text: 'Khó',
-                        icon: Icons.signal_cellular_alt_rounded,
-                        iconColor: const Color(0xFFDC2626),
-                      ),
-                    ],
-                    onChanged: (val) => setDialogState(
-                        () => selectedDifficulty = val as String),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: modernDropdownField(
-                    value: selectedStatus,
-                    label: 'Trạng thái',
-                    prefixIcon: Icons.visibility_outlined,
-                    items: [
-                      buildModernDropdownItem(
-                        value: 'HOAT_DONG',
-                        text: 'Hoạt động (Cho phép bốc đề)',
-                        icon: Icons.check_circle_outline_rounded,
-                        iconColor: const Color(0xFF16A34A),
-                      ),
-                      buildModernDropdownItem(
-                        value: 'AN',
-                        text: 'Ẩn câu hỏi',
-                        icon: Icons.visibility_off_outlined,
-                        iconColor: const Color(0xFF64748B),
-                      ),
-                    ],
-                    onChanged: (val) =>
-                        setDialogState(() => selectedStatus = val as String),
-                  ),
-                ),
-              ],
-            ),
+            if (isMobileDialog) ...[
+              topicDropdown,
+              const SizedBox(height: 12),
+              typeDropdown,
+              const SizedBox(height: 12),
+              diffDropdown,
+              const SizedBox(height: 12),
+              statusDropdown,
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(child: topicDropdown),
+                  const SizedBox(width: 14),
+                  Expanded(child: typeDropdown),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(child: diffDropdown),
+                  const SizedBox(width: 14),
+                  Expanded(child: statusDropdown),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: contentCtrl,
@@ -430,7 +443,10 @@ class _ManageQuestionBankScreenState extends State {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: Row(
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
                     onPressed: isUploadingImg
@@ -469,7 +485,6 @@ class _ManageQuestionBankScreenState extends State {
                         : 'Thay ảnh khác'),
                   ),
                   if (imageUrl != null && imageUrl!.isNotEmpty) ...[
-                    const SizedBox(width: 14),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: Image.network(imageUrl!,
@@ -481,17 +496,11 @@ class _ManageQuestionBankScreenState extends State {
                           color: Color(0xFFDC2626)),
                       onPressed: () => setDialogState(() => imageUrl = null),
                     ),
-                  ] else ...[
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'Không bắt buộc (Hỗ trợ JPG, PNG, WEBP)',
-                        style:
-                            TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                  ] else
+                    const Text(
+                      'Không bắt buộc (JPG, PNG, WEBP)',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
-                  ],
                 ],
               ),
             ),
@@ -515,7 +524,7 @@ class _ManageQuestionBankScreenState extends State {
                     });
                   },
                   icon: const Icon(Icons.add_circle_outline, size: 18),
-                  label: const Text('Thêm phương án'),
+                  label: const Text('Thêm'),
                 ),
               ],
             ),
@@ -524,7 +533,7 @@ class _ManageQuestionBankScreenState extends State {
               Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 decoration: BoxDecoration(
                   color: answerCorrects[i] == true
                       ? const Color(0xFFF0FDF4)
@@ -554,8 +563,8 @@ class _ManageQuestionBankScreenState extends State {
                       },
                     ),
                     Container(
-                      width: 28,
-                      height: 28,
+                      width: 26,
+                      height: 26,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: answerCorrects[i] == true
@@ -573,13 +582,13 @@ class _ManageQuestionBankScreenState extends State {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: answerCtrls[i],
                         decoration: InputDecoration(
                           hintText:
-                              'Nhập nội dung phương án ${String.fromCharCode(65 + i)}...',
+                              'Phương án ${String.fromCharCode(65 + i)}...',
                           border: InputBorder.none,
                           isDense: true,
                         ),
@@ -685,58 +694,84 @@ class _ManageQuestionBankScreenState extends State {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
     final totalPages = (_total / _limit).ceil().clamp(1, 9999);
     final tong = (_summary['Tong'] ?? 0) as int;
     final de = (_summary['De'] ?? 0) as int;
     final tb = (_summary['TrungBinh'] ?? 0) as int;
     final kho = (_summary['Kho'] ?? 0) as int;
 
+    final kpiCards = [
+      _buildKpiCard(
+        title: _filterTopicId == null ? 'Tổng kho câu hỏi' : 'Tổng chủ đề',
+        count: tong,
+        icon: Icons.inventory_2_outlined,
+        color: const Color(0xFF2563EB),
+      ),
+      _buildKpiCard(
+        title: 'Mức độ Dễ',
+        count: de,
+        icon: Icons.signal_cellular_alt_1_bar_rounded,
+        color: const Color(0xFF16A34A),
+        subtitle: tong > 0 ? '${(de * 100 / tong).round()}%' : null,
+      ),
+      _buildKpiCard(
+        title: 'Trung bình',
+        count: tb,
+        icon: Icons.signal_cellular_alt_2_bar_rounded,
+        color: const Color(0xFFD97706),
+        subtitle: tong > 0 ? '${(tb * 100 / tong).round()}%' : null,
+      ),
+      _buildKpiCard(
+        title: 'Mức độ Khó',
+        count: kho,
+        icon: Icons.signal_cellular_alt_rounded,
+        color: const Color(0xFFDC2626),
+        subtitle: tong > 0 ? '${(kho * 100 / tong).round()}%' : null,
+      ),
+    ];
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              _buildKpiCard(
-                title: _filterTopicId == null
-                    ? 'Tổng kho câu hỏi'
-                    : 'Tổng câu hỏi chủ đề',
-                count: tong,
-                icon: Icons.inventory_2_outlined,
-                color: const Color(0xFF2563EB),
-              ),
-              const SizedBox(width: 14),
-              _buildKpiCard(
-                title: 'Mức độ Dễ',
-                count: de,
-                icon: Icons.signal_cellular_alt_1_bar_rounded,
-                color: const Color(0xFF16A34A),
-                subtitle: tong > 0 ? '${(de * 100 / tong).round()}%' : null,
-              ),
-              const SizedBox(width: 14),
-              _buildKpiCard(
-                title: 'Mức độ Trung bình',
-                count: tb,
-                icon: Icons.signal_cellular_alt_2_bar_rounded,
-                color: const Color(0xFFD97706),
-                subtitle: tong > 0 ? '${(tb * 100 / tong).round()}%' : null,
-              ),
-              const SizedBox(width: 14),
-              _buildKpiCard(
-                title: 'Mức độ Khó',
-                count: kho,
-                icon: Icons.signal_cellular_alt_rounded,
-                color: const Color(0xFFDC2626),
-                subtitle: tong > 0 ? '${(kho * 100 / tong).round()}%' : null,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
+          if (isMobile) ...[
+            Row(
+              children: [
+                Expanded(child: kpiCards[0]),
+                const SizedBox(width: 8),
+                Expanded(child: kpiCards[1]),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: kpiCards[2]),
+                const SizedBox(width: 8),
+                Expanded(child: kpiCards[3]),
+              ],
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(child: kpiCards[0]),
+                const SizedBox(width: 14),
+                Expanded(child: kpiCards[1]),
+                const SizedBox(width: 14),
+                Expanded(child: kpiCards[2]),
+                const SizedBox(width: 14),
+                Expanded(child: kpiCards[3]),
+              ],
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 240,
+                width: isMobile ? 185 : 230,
                 child: modernFilterDropdown(
                   value: _filterTopicId,
                   hint: 'Tất cả chủ đề',
@@ -761,9 +796,8 @@ class _ManageQuestionBankScreenState extends State {
                   },
                 ),
               ),
-              const SizedBox(width: 10),
               SizedBox(
-                width: 185,
+                width: isMobile ? 165 : 185,
                 child: modernFilterDropdown(
                   value: _filterDifficulty,
                   hint: 'Tất cả mức độ',
@@ -800,9 +834,8 @@ class _ManageQuestionBankScreenState extends State {
                   },
                 ),
               ),
-              const SizedBox(width: 10),
               SizedBox(
-                width: 240,
+                width: isMobile ? double.infinity : 230,
                 height: 44,
                 child: TextField(
                   controller: _searchCtrl,
@@ -824,27 +857,31 @@ class _ManageQuestionBankScreenState extends State {
                   ),
                 ),
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Tải lại',
-                onPressed: () => _loadQuestions(),
-                icon: const Icon(Icons.refresh),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                ),
-                onPressed: () => _openQuestionDialog(),
-                icon: const Icon(Icons.add),
-                label: const Text('Thêm Câu hỏi vào Kho'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Tải lại',
+                    onPressed: () => _loadQuestions(),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                  const SizedBox(width: 6),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                    ),
+                    onPressed: () => _openQuestionDialog(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Thêm Câu hỏi'),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -885,7 +922,7 @@ class _ManageQuestionBankScreenState extends State {
                                   DataCell(Text('#${q['MaCauHoi']}')),
                                   DataCell(
                                     SizedBox(
-                                      width: 280,
+                                      width: 260,
                                       child: Text(
                                         q['NoiDung'] ?? '',
                                         style: const TextStyle(
@@ -897,7 +934,7 @@ class _ManageQuestionBankScreenState extends State {
                                   ),
                                   DataCell(
                                     SizedBox(
-                                      width: 140,
+                                      width: 130,
                                       child: Text(
                                         q['TenChuDe'] ?? '',
                                         maxLines: 2,
@@ -908,7 +945,7 @@ class _ManageQuestionBankScreenState extends State {
                                   DataCell(_buildDifficultyBadge(q['MucDo'])),
                                   DataCell(
                                     SizedBox(
-                                      width: 180,
+                                      width: 170,
                                       child: Text(
                                         correctAns.isEmpty ? '—' : correctAns,
                                         style: const TextStyle(
@@ -972,13 +1009,18 @@ class _ManageQuestionBankScreenState extends State {
                         ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
-                  'Hiển thị ${_questions.length} / $_total câu • Trang $_page / $totalPages'),
-              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  'Hiển thị ${_questions.length} / $_total câu • Trang $_page / $totalPages',
+                  style: const TextStyle(fontSize: 13),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
               IconButton(
                 onPressed: _page > 1
                     ? () {

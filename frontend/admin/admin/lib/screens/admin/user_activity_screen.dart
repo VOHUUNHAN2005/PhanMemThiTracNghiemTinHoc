@@ -114,10 +114,46 @@ class _UserActivityScreenState extends State<UserActivityScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
+
     final filteredAttempts = _attempts.where((a) {
       if (_attemptFilter == 'ALL') return true;
       return a['LoaiBoDe'] == _attemptFilter;
     }).toList();
+
+    final kpiCards = [
+      _buildKpiCard(
+        title: 'Tổng lượt tham gia',
+        value: '${_summary['total_attempts'] ?? 0} lượt',
+        subtitle:
+            '${_summary['practice_count'] ?? 0} ôn tập · ${_summary['exam_count'] ?? 0} thi chính thức',
+        icon: Icons.assignment_turned_in_rounded,
+        color: const Color(0xFF2563EB),
+      ),
+      _buildKpiCard(
+        title: 'Điểm trung bình',
+        value: '${_summary['avg_score'] ?? 0.0} / 10',
+        subtitle: 'Tính trên ${_summary['completed_count'] ?? 0} bài đã nộp',
+        icon: Icons.analytics_rounded,
+        color: const Color(0xFF7C3AED),
+      ),
+      _buildKpiCard(
+        title: 'Số bài đạt yêu cầu',
+        value:
+            '${_summary['passed_count'] ?? 0} / ${_summary['completed_count'] ?? 0}',
+        subtitle: 'Đạt ngưỡng điểm tối thiểu của đề',
+        icon: Icons.verified_rounded,
+        color: const Color(0xFF16A34A),
+      ),
+      _buildKpiCard(
+        title: 'Số cúp & Bậc hạng',
+        value:
+            '${_userInfo['SoCup'] ?? _userInfo['SoCupHienTai'] ?? 0} 🏆 - ${_userInfo['TenHang'] ?? 'Đồng'}',
+        subtitle: '${_cupHistory.length} lần biến động',
+        icon: Icons.emoji_events_rounded,
+        color: const Color(0xFFD97706),
+      ),
+    ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -130,7 +166,8 @@ class _UserActivityScreenState extends State<UserActivityScreen>
           children: [
             Text(
               'Lịch sử hoạt động: ${_userInfo['HoTen'] ?? 'Thí sinh'}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                  fontSize: isMobile ? 15 : 17, fontWeight: FontWeight.bold),
             ),
             Text(
               '${_userInfo['Email'] ?? ''} • ID #${_userInfo['MaNguoiDung']}',
@@ -147,56 +184,45 @@ class _UserActivityScreenState extends State<UserActivityScreen>
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _loadActivity,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Padding(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(isMobile ? 12 : 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      _buildKpiCard(
-                        title: 'Tổng lượt tham gia',
-                        value: '${_summary['total_attempts'] ?? 0} lượt',
-                        subtitle:
-                            '${_summary['practice_count'] ?? 0} ôn tập · ${_summary['exam_count'] ?? 0} thi chính thức',
-                        icon: Icons.assignment_turned_in_rounded,
-                        color: const Color(0xFF2563EB),
-                      ),
-                      const SizedBox(width: 16),
-                      _buildKpiCard(
-                        title: 'Điểm trung bình',
-                        value: '${_summary['avg_score'] ?? 0.0} / 10',
-                        subtitle:
-                            'Tính trên ${_summary['completed_count'] ?? 0} bài đã nộp',
-                        icon: Icons.analytics_rounded,
-                        color: const Color(0xFF7C3AED),
-                      ),
-                      const SizedBox(width: 16),
-                      _buildKpiCard(
-                        title: 'Số bài đạt yêu cầu',
-                        value:
-                            '${_summary['passed_count'] ?? 0} / ${_summary['completed_count'] ?? 0}',
-                        subtitle: 'Đạt ngưỡng điểm tối thiểu của đề',
-                        icon: Icons.verified_rounded,
-                        color: const Color(0xFF16A34A),
-                      ),
-                      const SizedBox(width: 16),
-                      _buildKpiCard(
-                        title: 'Số cúp & Bậc hạng',
-                        value:
-                            '${_userInfo['SoCup'] ?? _userInfo['SoCupHienTai'] ?? 0} 🏆 - Hạng ${_userInfo['TenHang'] ?? 'Đồng'}',
-                        subtitle: '· ${_cupHistory.length} lần biến động',
-                        icon: Icons.emoji_events_rounded,
-                        color: const Color(0xFFD97706),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
+                  if (isMobile) ...[
+                    Row(
+                      children: [
+                        Expanded(child: kpiCards[0]),
+                        const SizedBox(width: 8),
+                        Expanded(child: kpiCards[1]),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(child: kpiCards[2]),
+                        const SizedBox(width: 8),
+                        Expanded(child: kpiCards[3]),
+                      ],
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(child: kpiCards[0]),
+                        const SizedBox(width: 16),
+                        Expanded(child: kpiCards[1]),
+                        const SizedBox(width: 16),
+                        Expanded(child: kpiCards[2]),
+                        const SizedBox(width: 16),
+                        Expanded(child: kpiCards[3]),
+                      ],
+                    ),
+                  const SizedBox(height: 14),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -213,12 +239,13 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                             ),
                             child: TabBar(
                               controller: _tabController,
+                              isScrollable: isMobile,
                               labelColor: const Color(0xFF2563EB),
                               unselectedLabelColor: const Color(0xFF64748B),
                               indicatorColor: const Color(0xFF2563EB),
                               indicatorWeight: 3,
                               labelStyle: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 14),
+                                  fontWeight: FontWeight.bold, fontSize: 13.5),
                               tabs: [
                                 Tab(
                                   icon:
@@ -242,9 +269,10 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    Padding(
+                                    SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
                                       padding: const EdgeInsets.fromLTRB(
-                                          16, 12, 16, 8),
+                                          12, 10, 12, 6),
                                       child: Row(
                                         children: [
                                           _buildFilterChip('ALL',
@@ -306,7 +334,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                                           '#${a['MaLuotLam']}')),
                                                       DataCell(
                                                         SizedBox(
-                                                          width: 220,
+                                                          width: 200,
                                                           child: Column(
                                                             mainAxisAlignment:
                                                                 MainAxisAlignment
@@ -571,7 +599,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                                 ),
                                                 DataCell(
                                                   SizedBox(
-                                                    width: 300,
+                                                    width: 260,
                                                     child: Text(
                                                       c['MoTa'] ?? '—',
                                                       maxLines: 2,
@@ -619,49 +647,51 @@ class _UserActivityScreenState extends State<UserActivityScreen>
     required IconData icon,
     required Color color,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: const TextStyle(
-                          fontSize: 12.5, color: Color(0xFF64748B))),
-                  const SizedBox(height: 2),
-                  Text(value,
-                      style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A))),
-                  const SizedBox(height: 2),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 11.5, color: Color(0xFF94A3B8)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                ],
-              ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF64748B))),
+                const SizedBox(height: 2),
+                Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F172A))),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 11, color: Color(0xFF94A3B8)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -712,6 +742,7 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
     final correctCount =
         _questions.where((q) => q['TraLoiDung'] == true).length;
     final wrongCount = _questions.length - correctCount;
@@ -729,7 +760,9 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
         foregroundColor: const Color(0xFF0F172A),
         elevation: 0.5,
         title: Text(
-            'Chi tiết bài làm #${widget.maLuotLam} - ${_attempt['TenBoDe'] ?? ''}'),
+          'Chi tiết bài làm #${widget.maLuotLam} - ${_attempt['TenBoDe'] ?? ''}',
+          style: TextStyle(fontSize: isMobile ? 15 : 18),
+        ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -737,12 +770,12 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: isMobile ? 12 : 24, vertical: 12),
                   color: Colors.white,
                   child: Wrap(
-                    spacing: 16,
-                    runSpacing: 10,
+                    spacing: 10,
+                    runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
@@ -783,9 +816,9 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                 const Divider(height: 1),
                 Expanded(
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(isMobile ? 12 : 24),
                     itemCount: visibleQuestions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    separatorBuilder: (_, __) => const SizedBox(height: 14),
                     itemBuilder: (_, idx) {
                       final q = visibleQuestions[idx];
                       final bool isCorrect = q['TraLoiDung'] == true;
@@ -794,7 +827,7 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                       final imgUrl = (q['HinhAnhUrl'] ?? '').toString();
 
                       return Container(
-                        padding: const EdgeInsets.all(20),
+                        padding: EdgeInsets.all(isMobile ? 14 : 20),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
@@ -808,7 +841,10 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
@@ -844,7 +880,6 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 10),
                                 Text(
                                   'ID #${q['MaCauHoi']} • ${q['TenLoai'] ?? ''}',
                                   style: const TextStyle(
@@ -925,9 +960,9 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                                     ),
                                     if (isUserPicked)
                                       Container(
-                                        margin: const EdgeInsets.only(left: 8),
+                                        margin: const EdgeInsets.only(left: 6),
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 2),
+                                            horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
                                           color: isSysCorrect
                                               ? const Color(0xFF16A34A)
@@ -936,7 +971,7 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                                               BorderRadius.circular(6),
                                         ),
                                         child: const Text(
-                                          'Thí sinh chọn',
+                                          'Chọn',
                                           style: TextStyle(
                                               color: Colors.white,
                                               fontSize: 11,
@@ -945,16 +980,16 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
                                       ),
                                     if (isSysCorrect)
                                       Container(
-                                        margin: const EdgeInsets.only(left: 8),
+                                        margin: const EdgeInsets.only(left: 6),
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 2),
+                                            horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF15803D),
                                           borderRadius:
                                               BorderRadius.circular(6),
                                         ),
                                         child: const Text(
-                                          'Đáp án đúng',
+                                          'Đúng',
                                           style: TextStyle(
                                               color: Colors.white,
                                               fontSize: 11,

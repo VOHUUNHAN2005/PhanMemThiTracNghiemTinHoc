@@ -68,12 +68,13 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   }
 
   String _getRankNameFromCups(int cups, String? apiRankName) {
-    if (apiRankName != null && apiRankName.trim().isNotEmpty)
+    if (apiRankName != null && apiRankName.trim().isNotEmpty) {
       return apiRankName;
-    if (cups >= 5000) return 'Cao Thủ';
-    if (cups >= 1500) return 'Kim Cương';
-    if (cups >= 500) return 'Vàng';
-    if (cups >= 100) return 'Bạc';
+    }
+    if (cups >= 10000) return 'Cao Thủ';
+    if (cups >= 5000) return 'Kim Cương';
+    if (cups >= 1500) return 'Vàng';
+    if (cups >= 500) return 'Bạc';
     return 'Đồng';
   }
 
@@ -312,15 +313,20 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 300,
+                width: isMobile ? double.infinity : 280,
                 height: 44,
                 child: TextField(
                   controller: _searchCtrl,
@@ -338,9 +344,8 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
               SizedBox(
-                width: 220,
+                width: isMobile ? 190 : 210,
                 child: modernFilterDropdown(
                   value: _filterStatus,
                   hint: 'Tất cả trạng thái',
@@ -371,32 +376,34 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   },
                 ),
               ),
-              const SizedBox(width: 12),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
                 onPressed: _loadUsers,
                 child: const Text('Tìm kiếm'),
               ),
-              const Spacer(),
-              Text(
-                'Tổng: $_totalUsers thí sinh',
-                style: const TextStyle(
-                    color: Color(0xFF64748B), fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'Tải lại',
-                onPressed: _loadUsers,
-                icon: const Icon(Icons.refresh),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Tổng: $_totalUsers thí sinh',
+                    style: const TextStyle(
+                        color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  ),
+                  IconButton(
+                    tooltip: 'Tải lại',
+                    onPressed: _loadUsers,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: Container(
               decoration: BoxDecoration(

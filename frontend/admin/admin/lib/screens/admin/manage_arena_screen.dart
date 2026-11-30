@@ -321,34 +321,34 @@ class _ManageArenaScreenState extends State<ManageArenaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = isCompactScreen(context);
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(compact ? 12 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
+          responsiveKpiGrid(
+            context: context,
+            spacing: 12,
+            cards: [
               _buildStatBox(
                 'Tổng số phòng',
                 '${_summary['TongPhong'] ?? 0}',
                 Icons.meeting_room_rounded,
                 const Color(0xFF2563EB),
               ),
-              const SizedBox(width: 14),
               _buildStatBox(
                 'Đối kháng 1 vs 1',
                 '${_summary['Tong1vs1'] ?? 0}',
                 Icons.bolt_rounded,
                 const Color(0xFFD97706),
               ),
-              const SizedBox(width: 14),
               _buildStatBox(
                 'Giải đấu N người',
                 '${_summary['TongGiaiDau'] ?? 0}',
                 Icons.emoji_events_rounded,
                 const Color(0xFF7C3AED),
               ),
-              const SizedBox(width: 14),
               _buildStatBox(
                 'Đang hoạt động',
                 '${_summary['DangHoatDong'] ?? 0}',
@@ -357,11 +357,14 @@ class _ManageArenaScreenState extends State<ManageArenaScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          Row(
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 210,
+                width: compact ? double.infinity : 210,
                 child: modernFilterDropdown(
                   value: _filterType,
                   hint: 'Tất cả chế độ',
@@ -380,9 +383,8 @@ class _ManageArenaScreenState extends State<ManageArenaScreen> {
                   },
                 ),
               ),
-              const SizedBox(width: 12),
               SizedBox(
-                width: 210,
+                width: compact ? double.infinity : 210,
                 child: modernFilterDropdown(
                   value: _filterStatus,
                   hint: 'Tất cả trạng thái',
@@ -404,9 +406,8 @@ class _ManageArenaScreenState extends State<ManageArenaScreen> {
                   },
                 ),
               ),
-              const SizedBox(width: 12),
               SizedBox(
-                width: 240,
+                width: compact ? double.infinity : 240,
                 height: 44,
                 child: TextField(
                   controller: _searchCtrl,
@@ -424,27 +425,31 @@ class _ManageArenaScreenState extends State<ManageArenaScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Tải lại',
-                onPressed: _loadData,
-                icon: const Icon(Icons.refresh),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                onPressed: _openCreateTournamentDialog,
-                icon: const Icon(Icons.emoji_events_rounded, size: 18),
-                label: const Text('Tạo phòng Giải đấu'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Tải lại',
+                    onPressed: _loadData,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                  const SizedBox(width: 6),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7C3AED),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 13),
+                    ),
+                    onPressed: _openCreateTournamentDialog,
+                    icon: const Icon(Icons.emoji_events_rounded, size: 18),
+                    label: const Text('Tạo phòng Giải đấu'),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -540,41 +545,49 @@ class _ManageArenaScreenState extends State<ManageArenaScreen> {
 
   Widget _buildStatBox(
       String title, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 12),
-            Column(
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontSize: 12.5, color: Color(0xFF64748B))),
+                Text(
+                  title,
+                  style: const TextStyle(
+                      fontSize: 12.5, color: Color(0xFF64748B)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
-                Text(value,
-                    style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A))),
+                Text(
+                  value,
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
